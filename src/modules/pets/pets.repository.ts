@@ -1,9 +1,9 @@
-import { and, asc, between, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import { user } from "../../db/schema/auth.js";
 import { petPhotos } from "../../db/schema/pet-photos.js";
 import { pets } from "../../db/schema/pets.js";
 import { uploads } from "../../db/schema/uploads.js";
-import { ageGroupRange, PUBLIC_LIST_STATUSES } from "./pets.domain.js";
+import { ageGroupOf, ageGroupRange, PUBLIC_LIST_STATUSES } from "./pets.domain.js";
 import type { AgeGroup, PetSize, PetSort, PetStatus, Species, Sex } from "#contracts";
 import type { PetPhotoRow, PetRow, ViewerFlags } from "./pets.mapper.js";
 import type { Executor } from "../../db/types.js";
@@ -196,6 +196,49 @@ export async function findById(
     .where(and(eq(pets.id, petId), visibilityPredicate(viewerId)))
     .limit(1);
   return row ? toPetRow(row) : undefined;
+}
+
+export interface SimilarSource {
+  id: string;
+  species: Species;
+  city: string;
+  size: PetSize;
+  ageMonths: number;
+}
+
+export interface ListSimilarParams {
+  source: SimilarSource;
+  limit: number;
+  viewerId: string | null;
+}
+
+export async function listSimilar(
+  db: Executor,
+  { source, limit, viewerId }: ListSimilarParams,
+): Promise<PetRowWithFlags[]> {
+  const [lo, hi] = ageGroupRange(ageGroupOf(source.ageMonths));
+  const score = sql<number>`(
+    (case when lower(trim(${pets.city})) = lower(trim(${source.city})) then 3 else 0 end)
+    + (case when ${pets.size} = ${source.size} then 2 else 0 end)
+    + (case when ${pets.ageMonths} between ${lo} and ${hi} then 1 else 0 end)
+  )`;
+
+  const conditions: SQL[] = [
+    eq(pets.status, "available" as PetStatus),
+    eq(pets.species, source.species),
+    ne(pets.id, source.id),
+  ];
+  if (viewerId) conditions.push(ne(pets.ownerId, viewerId));
+
+  const rows = await db
+    .select({ ...petFields, guardian: guardianFields, ...viewerFlagFields(viewerId) })
+    .from(pets)
+    .innerJoin(user, eq(pets.ownerId, user.id))
+    .where(and(...conditions))
+    .orderBy(desc(score), desc(pets.createdAt), desc(pets.id))
+    .limit(limit);
+
+  return rows.map((r) => toPetRow(r));
 }
 
 export async function listByOwnerPaginated(

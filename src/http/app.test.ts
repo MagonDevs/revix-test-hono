@@ -69,6 +69,36 @@ describe("error envelope", () => {
   });
 });
 
+describe(`GET ${API_PREFIX}/pets/:petId/similar validation`, () => {
+  const PET_ID = "0193f3a2-7b1c-7d4e-8f00-000000000001";
+
+  it.each(["0", "13", "abc", "1.5"])(
+    "limit=%s is a 400 validation_error on details.limit",
+    async (limit) => {
+      const res = await app.request(`${API_PREFIX}/pets/${PET_ID}/similar?limit=${limit}`, {
+        headers: { "x-request-id": `similar-limit-${limit}` },
+      });
+      expect(res.status).toBe(400);
+
+      const body = (await res.json()) as ApiErrorBody;
+      expect(body.error.code).toBe("validation_error");
+      expect(body.error.details?.map((d) => d.field)).toContain("limit");
+      expect(body.error.requestId).toBe(res.headers.get("x-request-id"));
+      expect(body.error.requestId).toBe(`similar-limit-${limit}`);
+    },
+  );
+
+  it("a non-UUID petId is a 400 validation_error on details.petId, not a 404", async () => {
+    const res = await app.request(`${API_PREFIX}/pets/not-a-uuid/similar`);
+    expect(res.status).toBe(400);
+
+    const body = (await res.json()) as ApiErrorBody;
+    expect(body.error.code).toBe("validation_error");
+    expect(body.error.details?.map((d) => d.field)).toContain("petId");
+    expect(body.error.requestId).toBe(res.headers.get("x-request-id"));
+  });
+});
+
 describe("uploads (B6)", () => {
   it("GET /uploads/:uploadId/raw returns 404 for a malformed id, never a 500", async () => {
     const res = await app.request(`${API_PREFIX}/uploads/not-a-uuid/raw`);

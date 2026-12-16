@@ -70,6 +70,7 @@ orchestrator probing them isn't coupled to the client-facing contract.
 | `GET`    | `/pets`                                | opt  | `q`, `species[]`, `size[]`, `sex`, `ageGroup`, `city`, `sort`, `page`, `perPage` | `200` Paginated\<Pet\>             |
 | `POST`   | `/pets`                                | ✓    | CreatePet                                                                        | `201` Pet                          |
 | `GET`    | `/pets/:petId`                         | opt  | —                                                                                | `200` Pet                          |
+| `GET`    | `/pets/:petId/similar`                 | opt  | `limit` (1–12, default 4)                                                        | `200` `{ items: Pet[] }`           |
 | `PATCH`  | `/pets/:petId`                         | ✓    | any subset of CreatePet                                                          | `200` Pet                          |
 | `DELETE` | `/pets/:petId`                         | ✓    | —                                                                                | `204`                              |
 | `PATCH`  | `/pets/:petId/status`                  | ✓    | `status`, `declinePendingRequests`                                               | `200` Pet                          |

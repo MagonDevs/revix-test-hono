@@ -68,6 +68,13 @@ export const petsListQuerySchema = z.object({
 export type PetsListInput = z.infer<typeof petsListQuerySchema>;
 export const petsListOutputSchema = paginatedSchema(petSchema);
 
+export const petsSimilarQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(12).default(4),
+});
+export type PetsSimilarInput = z.infer<typeof petsSimilarQuerySchema>;
+export const petsSimilarOutputSchema = z.object({ items: z.array(petSchema) });
+export type PetsSimilarOutput = z.infer<typeof petsSimilarOutputSchema>;
+
 export const petsListByOwnerQuerySchema = paginationQuerySchema;
 export type PetsListByOwnerInput = { ownerId: string } & z.infer<typeof petsListByOwnerQuerySchema>;
 export const petsListByOwnerOutputSchema = paginatedSchema(petSchema);

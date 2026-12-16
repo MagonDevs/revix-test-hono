@@ -5,6 +5,16 @@ export function ageGroupRange(group: AgeGroup): readonly [number, number] {
   return AGE_GROUP_MONTHS[group];
 }
 
+const AGE_GROUPS = Object.keys(AGE_GROUP_MONTHS) as AgeGroup[];
+
+export function ageGroupOf(ageMonths: number): AgeGroup {
+  for (const group of AGE_GROUPS) {
+    const [lo, hi] = AGE_GROUP_MONTHS[group];
+    if (ageMonths >= lo && ageMonths <= hi) return group;
+  }
+  return ageMonths < AGE_GROUP_MONTHS.baby[0] ? "baby" : "senior";
+}
+
 const LEGAL_TRANSITIONS: Record<PetStatus, readonly PetStatus[]> = {
   available: ["reserved", "adopted", "withdrawn"],
   reserved: ["available", "adopted", "withdrawn"],

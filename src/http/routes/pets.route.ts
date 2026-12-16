@@ -9,6 +9,8 @@ import {
   petsListMineQuerySchema,
   petsListOutputSchema,
   petsListQuerySchema,
+  petsSimilarOutputSchema,
+  petsSimilarQuerySchema,
   updatePetRequestSchema,
   updatePetStatusRequestSchema,
   usersByIdParamsSchema,
@@ -42,6 +44,14 @@ export function createPetsRoutes() {
     const { petId } = parseParams(c, petIdParamsSchema);
     const result = await petsService.byId(db, petId, user?.id ?? null);
     return json(c, petSchema, unwrap(result));
+  });
+
+  app.get("/pets/:petId/similar", async (c) => {
+    const { db, user } = c.var.ctx;
+    const { petId } = parseParams(c, petIdParamsSchema);
+    const query = parseQuery(c, petsSimilarQuerySchema);
+    const result = await petsService.similar(db, petId, query, user?.id ?? null);
+    return json(c, petsSimilarOutputSchema, unwrap(result));
   });
 
   app.patch("/pets/:petId", async (c) => {

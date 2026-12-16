@@ -16,6 +16,8 @@ import type {
   PetsListInput,
   PetsListMineInput,
   PetsSetStatusInput,
+  PetsSimilarInput,
+  PetsSimilarOutput,
   PetsUpdateInput,
   PaginationMeta,
 } from "#contracts";
@@ -67,6 +69,29 @@ export function byId(
       if (!row) throw new PetNotFound();
       const photosByPet = await repo.findPhotosByPetIds(db, [row.id]);
       return mapPet(row, photosFor(photosByPet, row.id), row);
+    })(),
+    (cause) => (cause instanceof PetNotFound ? AppErrors.notFound("Pet") : toAppError(cause)),
+  );
+}
+
+export function similar(
+  db: Executor,
+  petId: string,
+  input: PetsSimilarInput,
+  viewerId: string | null,
+): ResultAsync<PetsSimilarOutput, AppError> {
+  return ResultAsync.fromPromise(
+    (async () => {
+      const source = await repo.findById(db, petId, viewerId);
+      if (!source) throw new PetNotFound();
+      const items = await repo.listSimilar(db, { source, limit: input.limit, viewerId });
+      const photosByPet = await repo.findPhotosByPetIds(
+        db,
+        items.map((row) => row.id),
+      );
+      return {
+        items: items.map((row) => mapPet(row, photosFor(photosByPet, row.id), row)),
+      };
     })(),
     (cause) => (cause instanceof PetNotFound ? AppErrors.notFound("Pet") : toAppError(cause)),
   );
